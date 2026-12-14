@@ -548,6 +548,7 @@ export const CLEAN_INPUT_CSS = `
   }
   .surface-composer,
   .agy-user-bubble,
+  .agy-teammate-bubble,
   .agy-takeover-card,
   .agy-overlay,
   .surface-glass,

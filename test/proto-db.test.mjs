@@ -43,6 +43,9 @@ test('decodeProto and decodeProtoTimestamp decode nested protobuf messages', () 
   assert.ok(KNOWN_PROTO_VERSIONS.includes('2.35'));
   assert.ok(KNOWN_PROTO_VERSIONS.includes('2.36'));
   assert.ok(KNOWN_PROTO_VERSIONS.includes('2.37'));
+  assert.ok(KNOWN_PROTO_VERSIONS.includes('2.38'));
+  assert.ok(KNOWN_PROTO_VERSIONS.includes('2.39'));
+  assert.ok(KNOWN_PROTO_VERSIONS.includes('2.40'));
   const tsBuf = encodeTimestamp(1760000000, 500000000);
   const ts = decodeProtoTimestamp(tsBuf);
   assert.equal(ts, 1760000000.5);

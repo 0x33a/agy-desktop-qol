@@ -230,6 +230,7 @@ test('injected scripts include key repeat guard, res.ok check, X-QoL-Token heade
     )
   );
   assert.ok(CLEAN_INPUT_CSS.includes('.surface-composer:focus-within'));
+  assert.ok(CLEAN_INPUT_CSS.includes('.agy-teammate-bubble'));
   assert.ok(CLEAN_INPUT_CSS.includes('.agy-takeover-card'));
   assert.ok(CLEAN_INPUT_CSS.includes('.agy-overlay'));
   assert.ok(CLEAN_INPUT_CSS.includes('[role="alertdialog"]'));
