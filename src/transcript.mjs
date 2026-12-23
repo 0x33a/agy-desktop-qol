@@ -149,7 +149,7 @@ export function inferContextLimit(model, convId, opts = {}) {
     .toLowerCase()
     .replace(/\s+/g, '-');
   if (id.includes('orchestrator')) return 512000;
-  if (/^gemini-4(?:$|-)/.test(id)) return 512000;
+  if (/^gemini-(?:4|helium|flash-worker)(?:$|-)/.test(id)) return 512000;
   if (
     /^claude-(?:sonnet|opus|haiku)-5(?:$|-)/.test(id) ||
     /^claude-(?:sonnet|opus)-4-(?:6|7|8)(?:$|-)/.test(id)

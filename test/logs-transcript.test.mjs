@@ -260,6 +260,9 @@ test('inferContextLimit fallback matches Antigravity 2.34 model limits before ex
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-qol-lim-'));
   try {
     assert.equal(inferContextLimit('gemini-4-neon-medium', 'missing-conv', { conversationsDir: tmpDir }), 512000);
+    assert.equal(inferContextLimit('gemini-helium-high', 'missing-conv', { conversationsDir: tmpDir }), 512000);
+    assert.equal(inferContextLimit('gemini-helium-xhigh', 'missing-conv', { conversationsDir: tmpDir }), 512000);
+    assert.equal(inferContextLimit('gemini-flash-worker-agy', 'missing-conv', { conversationsDir: tmpDir }), 512000);
     assert.equal(inferContextLimit('claude-sonnet-5-5-low', 'missing-conv', { conversationsDir: tmpDir }), 840000);
     assert.equal(inferContextLimit('gpt-oss-120b-medium', 'missing-conv', { conversationsDir: tmpDir }), 131072);
   } finally {

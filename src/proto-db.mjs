@@ -76,7 +76,7 @@ export function decodeProtoDuration(bytes) {
   }
 }
 
-export const KNOWN_PROTO_VERSIONS = ['2.33', '2.34', '2.35', '2.36', '2.37', '2.38', '2.39', '2.40'];
+export const KNOWN_PROTO_VERSIONS = ['2.33', '2.34', '2.35', '2.36', '2.37', '2.38', '2.39', '2.40', '2.41', '2.42', '2.43'];
 let hostVersionCache = { version: null, at: 0, port: null };
 
 export function refreshHostVersion(cdpPort) {
@@ -274,14 +274,47 @@ export function readDbMaxTokenLimit(convId, opts = {}) {
     } catch {
       // ignore
     }
-    const row = db.prepare('SELECT data FROM executor_metadata ORDER BY rowid DESC LIMIT 1').get();
-    if (row && row.data instanceof Uint8Array) {
-      // 路径: 根字段 10 -> 嵌套字段 2 -> varint 字段 5 (与官方 context 插件一致)
-      const f10 = decodeProto(row.data).get(10)?.[0];
-      const f2 = f10 instanceof Uint8Array ? decodeProto(f10).get(2)?.[0] : null;
-      const v = f2 instanceof Uint8Array ? decodeProto(f2).get(5)?.[0] : 0;
-      if (typeof v === 'number' && v > 0 && (known || (v >= 32768 && v <= 20000000))) {
-        limit = v;
+    const isValidLimit = (v) =>
+      typeof v === 'number' && v > 0 && (known || (v >= 32768 && v <= 20000000));
+    const hasExecTable = Boolean(
+      db
+        .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'executor_metadata'")
+        .get()
+    );
+    if (hasExecTable) {
+      const row = db
+        .prepare('SELECT data FROM executor_metadata ORDER BY rowid DESC LIMIT 1')
+        .get();
+      if (row && row.data instanceof Uint8Array) {
+        // 路径: 根字段 10 -> 嵌套字段 2 -> varint 字段 5 (与官方 context 插件一致)
+        const f10 = decodeProto(row.data).get(10)?.[0];
+        const f2 = f10 instanceof Uint8Array ? decodeProto(f10).get(2)?.[0] : null;
+        const v = f2 instanceof Uint8Array ? decodeProto(f2).get(5)?.[0] : 0;
+        if (isValidLimit(v)) {
+          limit = v;
+        }
+      }
+    }
+    if (limit === 0) {
+      const hasGenTable = Boolean(
+        db
+          .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'gen_metadata'")
+          .get()
+      );
+      if (hasGenTable) {
+        const gRow = db
+          .prepare('SELECT data FROM gen_metadata ORDER BY idx DESC LIMIT 1')
+          .get();
+        if (gRow && gRow.data instanceof Uint8Array) {
+          // 回退路径: 根字段 1 -> 字段 9 -> 字段 10 -> varint 字段 4 (首轮尚未写 executor_metadata 时可用)
+          const f1 = decodeProto(gRow.data).get(1)?.[0];
+          const f9 = f1 instanceof Uint8Array ? decodeProto(f1).get(9)?.[0] : null;
+          const f10 = f9 instanceof Uint8Array ? decodeProto(f9).get(10)?.[0] : null;
+          const v = f10 instanceof Uint8Array ? decodeProto(f10).get(4)?.[0] : 0;
+          if (isValidLimit(v)) {
+            limit = v;
+          }
+        }
       }
     }
     querySucceeded = true;

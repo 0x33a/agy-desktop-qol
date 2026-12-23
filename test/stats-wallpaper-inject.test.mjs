@@ -218,6 +218,9 @@ test('injected scripts include key repeat guard, res.ok check, X-QoL-Token heade
   assert.ok(escJs.includes('[data-popover-popup]'));
   assert.ok(escJs.includes('[data-hover-card-popup]'));
   assert.ok(escJs.includes('aux-pane-floating-composer-host'));
+  assert.ok(escJs.includes('[data-side-panel-composer]'));
+  assert.ok(escJs.includes('[data-drawer-content]:not([data-closed])'));
+  assert.ok(escJs.includes('[data-split-overlaid="true"]'));
   assert.ok(escJs.includes('[data-bottom-sheet-popup]:not([data-closed])'));
   assert.ok(escJs.includes('button[data-testid="input-cancel-button"]'));
   assert.ok(!escJs.includes('[data-base-ui-portal]'));
@@ -230,7 +233,10 @@ test('injected scripts include key repeat guard, res.ok check, X-QoL-Token heade
     )
   );
   assert.ok(CLEAN_INPUT_CSS.includes('.surface-composer:focus-within'));
-  assert.ok(CLEAN_INPUT_CSS.includes('.agy-teammate-bubble'));
+  assert.ok(CLEAN_INPUT_CSS.includes('.agy-user-bubble:not(.agy-user-bubble-tinted)'));
+  assert.ok(CLEAN_INPUT_CSS.includes('body:not([data-agy-theme]) .agy-teammate-bubble'));
+  assert.ok(CLEAN_INPUT_CSS.includes('[data-mention-highlighted="true"]'));
+  assert.ok(CLEAN_INPUT_CSS.includes('.agy-highlight-surface::after'));
   assert.ok(CLEAN_INPUT_CSS.includes('.agy-takeover-card'));
   assert.ok(CLEAN_INPUT_CSS.includes('.agy-overlay'));
   assert.ok(CLEAN_INPUT_CSS.includes('[role="alertdialog"]'));
@@ -263,7 +269,9 @@ test('injected scripts include key repeat guard, res.ok check, X-QoL-Token heade
   assert.ok(statsJs.includes('formatTtft(d.lastTtftMs)'));
   assert.ok(statsJs.includes('formatTtft(d.avgTtftMs)'));
   assert.ok(statsJs.includes('sidePanelV2/setContent'));
+  assert.ok(statsJs.includes("typeof aux?.redesignEnabled === 'boolean'"));
   assert.ok(statsJs.includes('aux-pane-floating-composer-host'));
+  assert.ok(statsJs.includes('[data-side-panel-composer]'));
   assert.ok(statsJs.includes('sidePanel/setSidePanelOpen'));
 
   const uiInjectJs = buildInjectJS('agy-clean-ui', CLEAN_INPUT_CSS, UI_STYLE_VERSION);

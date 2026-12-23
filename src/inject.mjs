@@ -161,9 +161,13 @@ export function buildStatsBarInjectJS(
 
     const ensureBar = () => {
       const allComposers = [...document.querySelectorAll('.surface-composer')];
+      const nonAux =
+        '[data-testid="aux-pane-floating-composer-host"], [data-side-panel-composer], [data-side-panel-body]';
       const composer =
-        allComposers.find((el) => !el.closest('[data-testid="aux-pane-floating-composer-host"]')) ||
-        allComposers[0] ||
+        allComposers.find(
+          (el) => Boolean(el.closest('[data-main-content-body]')) && !el.closest(nonAux)
+        ) ||
+        allComposers.find((el) => !el.closest(nonAux)) ||
         null;
       if (!composer || !composer.parentElement) return null;
       let bar = document.getElementById('agy-stats-bar');
@@ -349,7 +353,8 @@ export function buildStatsBarInjectJS(
                 const e = val.get('extensibility');
                 if (e?.provider?.getState && e?.resolveSidecarUrl) {
                   ext = e;
-                  isV2 = val.get('auxPaneComponent')?.redesignEnabled === true;
+                  const aux = val.get('auxPaneComponent');
+                  isV2 = typeof aux?.redesignEnabled === 'boolean' ? aux.redesignEnabled : null;
                 }
               } catch {}
             }
@@ -547,8 +552,8 @@ export const CLEAN_INPUT_CSS = `
     outline-offset: 1px !important;
   }
   .surface-composer,
-  .agy-user-bubble,
-  .agy-teammate-bubble,
+  .agy-user-bubble:not(.agy-user-bubble-tinted),
+  body:not([data-agy-theme]) .agy-teammate-bubble,
   .agy-takeover-card,
   .agy-overlay,
   .surface-glass,
@@ -604,6 +609,15 @@ export const CLEAN_INPUT_CSS = `
   }
   body[data-has-browser-hole="true"] .agy-inset-shell .agy-sheet[data-sheet-inset] [data-side-panel-strip]:not([data-has-browser-hole="true"]) {
     box-shadow: var(--card-gap, 0.5rem) 0 0 var(--shell-canvas, transparent) !important;
+  }
+  [data-mention-highlighted="true"] [data-mention-self="true"] {
+    box-shadow: 0 0 0 1px var(--card), 0 0 0 2.5px var(--primary) !important;
+  }
+  [data-mention-highlighted="true"]:not(:has([data-mention-self="true"])) {
+    box-shadow: inset 0 0 0 1.5px var(--primary), 0 0 0 1.5px var(--primary) !important;
+  }
+  [data-session-message-id]:is([data-quote-highlighted="true"], [data-search-active="true"]):not([data-message-layout="compact-thread"]):not([data-highlight-mode="row"]) .agy-highlight-surface::after {
+    box-shadow: inset 0 0 0 1.5px var(--agy-highlight-ring-stroke, var(--primary)) !important;
   }
   [role="switch"] > span {
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.08) !important;
@@ -669,7 +683,7 @@ export function buildEscCancelInjectJS(lang = 'zh') {
 
     window.__agyEscCancelHandler = (e) => {
       if (e.key !== 'Escape' || e.repeat || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-      const blocking = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], .agy-overlay, [data-select-popup], [data-popover-popup], [data-hover-card-popup], [data-bottom-sheet-popup]:not([data-closed]), [data-radix-popper-content-wrapper]')].some((el) => {
+      const blocking = [...document.querySelectorAll('[role="dialog"]:not([data-closed]), [role="alertdialog"]:not([data-closed]), [role="menu"], [role="listbox"], .agy-overlay, [data-select-popup]:not([data-closed]), [data-popover-popup]:not([data-closed]), [data-hover-card-popup]:not([data-closed]), [data-bottom-sheet-popup]:not([data-closed]), [data-drawer-content]:not([data-closed]), [data-radix-popper-content-wrapper]')].some((el) => {
         if ((el.getAttribute('aria-label') || '').startsWith('Typeahead')) return false;
         const r = el.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -677,13 +691,23 @@ export function buildEscCancelInjectJS(lang = 'zh') {
       if (blocking) return;
       const allComposers = [...document.querySelectorAll('.surface-composer')];
       const isVisible = (el) => {
+        if (el.closest('[data-split-overlaid="true"], [inert], [aria-hidden="true"]')) return false;
         const r = el.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
       };
+      const sidePanelSel = '[data-side-panel-composer], [data-side-panel-body]';
+      const focusedComposer =
+        document.activeElement instanceof Element
+          ? document.activeElement.closest('.surface-composer')
+          : null;
       const composer =
-        allComposers.find((el) => isVisible(el) && !el.closest('[data-testid="aux-pane-floating-composer-host"]')) ||
-        allComposers.find(isVisible) ||
-        allComposers[0] ||
+        (focusedComposer && isVisible(focusedComposer) && focusedComposer) ||
+        allComposers.find(
+          (el) =>
+            isVisible(el) &&
+            !el.closest('[data-testid="aux-pane-floating-composer-host"], ' + sidePanelSel)
+        ) ||
+        allComposers.find((el) => isVisible(el) && !el.closest(sidePanelSel)) ||
         null;
       if (!composer) return;
       const btn = composer.querySelector('button[data-testid="input-cancel-button"], button[data-tooltip-id="input-send-button-cancel-tooltip"]') ||

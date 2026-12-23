@@ -46,6 +46,9 @@ test('decodeProto and decodeProtoTimestamp decode nested protobuf messages', () 
   assert.ok(KNOWN_PROTO_VERSIONS.includes('2.38'));
   assert.ok(KNOWN_PROTO_VERSIONS.includes('2.39'));
   assert.ok(KNOWN_PROTO_VERSIONS.includes('2.40'));
+  assert.ok(KNOWN_PROTO_VERSIONS.includes('2.41'));
+  assert.ok(KNOWN_PROTO_VERSIONS.includes('2.42'));
+  assert.ok(KNOWN_PROTO_VERSIONS.includes('2.43'));
   const tsBuf = encodeTimestamp(1760000000, 500000000);
   const ts = decodeProtoTimestamp(tsBuf);
   assert.equal(ts, 1760000000.5);
@@ -168,6 +171,41 @@ test('readDbTimingStats prefers gen_metadata Duration and excludes retried steps
     const timing = readDbTimingStats(convId, { conversationsDir: tmpDir });
     assert.equal(timing.lastTtftMs, 3600);
     assert.equal(timing.avgTtftMs, 3000);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('readDbMaxTokenLimit falls back to gen_metadata f1.f9.f10.f4 when executor_metadata is empty', async (t) => {
+  let nodeSqlite;
+  try {
+    nodeSqlite = await import('node:sqlite');
+  } catch {
+    t.skip('node:sqlite not available');
+    return;
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-qol-db-lim-'));
+  try {
+    for (const [convId, expected, withEmptyExec] of [
+      ['conv_gen_only_512k', 512000, true],
+      ['conv_no_exec_840k', 840000, false],
+    ]) {
+      const dbPath = path.join(tmpDir, `${convId}.db`);
+      const db = new nodeSqlite.DatabaseSync(dbPath);
+      if (withEmptyExec) {
+        db.exec('CREATE TABLE executor_metadata (data BLOB);');
+      }
+      db.exec('CREATE TABLE gen_metadata (idx INTEGER PRIMARY KEY, data BLOB);');
+      const genBlob = encodeBytesField(
+        1,
+        encodeBytesField(9, encodeBytesField(10, encodeVarintField(4, expected)))
+      );
+      db.prepare('INSERT INTO gen_metadata (idx, data) VALUES (0, ?)').run(genBlob);
+      db.close();
+
+      assert.equal(readDbMaxTokenLimit(convId, { conversationsDir: tmpDir }), expected);
+    }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
